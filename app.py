@@ -1,17 +1,23 @@
 from flask import Flask, jsonify, request
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import text
+import os
 
 app = Flask(__name__)
 
-# 🔌 CONFIG DATABASE (SUPABASE)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:Janpau*2808@db.wgmaqfwaumkladsbvslp.supabase.co:5432/postgres?sslmode=require'
+# 🔌 CONFIG DATABASE
+if os.getenv("CI") == "true":
+    # gunakan SQLite saat CI
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
+else:
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:Janpau*2808@db.wgmaqfwaumkladsbvslp.supabase.co:5432/postgres?sslmode=require'
+
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 # INIT DB
 db = SQLAlchemy(app)
 
-# 🧱 MODEL (TABEL TASK)
+# 🧱 MODEL
 class Task(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(100))
@@ -23,10 +29,6 @@ class Task(db.Model):
             "title": self.title,
             "description": self.description
         }
-
-# 🏗️ CREATE TABLE
-with app.app_context():
-    db.create_all()
 
 # 🏠 ROOT
 @app.route('/')
@@ -98,6 +100,8 @@ def delete_task(id):
 
     return {"message": "Task deleted"}
 
-# ▶️ RUN APP
+# ▶️ RUN APP + CREATE TABLE (hanya saat run langsung)
 if __name__ == '__main__':
+    with app.app_context():
+        db.create_all()
     app.run(debug=True)
